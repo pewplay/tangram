@@ -1,0 +1,68 @@
+{
+  "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
+  "title": "Tangram",
+  "description": "Fill sixty silhouettes with the seven classic wooden tangram pieces: drag, rotate and flip until the shape is complete. Free in your browser.",
+  "about": "Tangram is the ancient Chinese dissection puzzle, recreated with seven pieces cut from different woods: two large triangles, a medium triangle, two small triangles, a square and a parallelogram. Each puzzle shows a black silhouette printed on a card, and your job is to cover it exactly using all seven pieces, with nothing sticking out and no overlaps.\n\nDrag a piece onto the card and it settles neatly onto the grid. Tap a piece to turn it a quarter, and use the Flip button to mirror the parallelogram, the only piece that changes when flipped. The game checks every corner of the shape, so any arrangement that fills it perfectly counts, even if it is not the one we had in mind.\n\nThere are sixty silhouettes in three packs. Easy shapes are compact and friendly, Medium shapes stretch out into arms and points, and the Hard pack includes the famous square that every tangram player must one day solve. Stuck? A hint places one piece for you.",
+  "howToPlay": "Drag the seven pieces onto the silhouette so that they cover it completely without overlapping. Tap a piece to rotate it, and use Flip to mirror the parallelogram. The puzzle is solved when the shape is filled exactly.",
+  "controls": [
+    {
+      "input": "Drag a piece",
+      "action": "Move it onto the card"
+    },
+    {
+      "input": "Tap a piece / R",
+      "action": "Rotate a quarter turn"
+    },
+    {
+      "input": "Flip button / F",
+      "action": "Mirror the selected piece"
+    },
+    {
+      "input": "Hint button / H",
+      "action": "Place one piece correctly"
+    },
+    {
+      "input": "Arrow keys",
+      "action": "Nudge the selected piece"
+    }
+  ],
+  "tips": [
+    "Place the two large triangles first: they decide the whole shape.",
+    "Sharp points of the silhouette usually come from the small triangles.",
+    "If a gap is the wrong way round, try flipping the parallelogram.",
+    "Every solution that fills the shape exactly is accepted."
+  ],
+  "faq": [
+    {
+      "question": "Is Tangram free to play?",
+      "answer": "Yes. Tangram is free and runs in your browser, with no download or account."
+    },
+    {
+      "question": "Do I have to use all seven pieces?",
+      "answer": "Yes. Every silhouette is made from exactly the seven tangram pieces, and all of them must be used."
+    },
+    {
+      "question": "Is my progress saved?",
+      "answer": "Yes. Solved puzzles are remembered in your browser, and each pack continues from the next unsolved silhouette."
+    }
+  ],
+  "category": "Puzzle",
+  "tags": [
+    "tangram",
+    "shapes",
+    "geometry",
+    "puzzle",
+    "classic"
+  ],
+  "author": "PewPlay",
+  "playMode": "SinglePlayer",
+  "orientation": "any",
+  "cover": "cover.jpg",
+  "screenshots": [
+    "screenshots/1.jpg",
+    "screenshots/2.jpg",
+    "screenshots/3.jpg"
+  ],
+  "added": "2026-12-01",
+  "draft": false
+}

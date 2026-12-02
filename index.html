@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tangram</title>
+  <link rel="stylesheet" href="style.css">
+  <style>:root { --bg: #2a2018; --accent: #d9a441; }</style>
+</head>
+<body>
+  <main id="game-container">
+    <canvas id="game" aria-label="Tangram game area"></canvas>
+
+    <div class="topbar">
+      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
+      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+    </div>
+
+    <!-- Menu / pausa / fine partita -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-content">
+        <h1 id="overlay-title"></h1>
+        <p id="overlay-text"></p>
+        <div id="overlay-choices"></div>
+        <div id="overlay-buttons"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
+  <script>window.PP_INFO = {"howToPlay": "Drag the seven pieces onto the silhouette so that they cover it completely without overlapping. Tap a piece to rotate it, and use Flip to mirror the parallelogram. The puzzle is solved when the shape is filled exactly.", "controls": [{"input": "Drag a piece", "action": "Move it onto the card"}, {"input": "Tap a piece / R", "action": "Rotate a quarter turn"}, {"input": "Flip button / F", "action": "Mirror the selected piece"}, {"input": "Hint button / H", "action": "Place one piece correctly"}, {"input": "Arrow keys", "action": "Nudge the selected piece"}], "tips": ["Place the two large triangles first: they decide the whole shape.", "Sharp points of the silhouette usually come from the small triangles.", "If a gap is the wrong way round, try flipping the parallelogram.", "Every solution that fills the shape exactly is accepted."]};</script>
+  <script src="kit.js"></script>
+  <script src="art.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
