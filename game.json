@@ -1,9 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Tangram",
-  "description": "Fill sixty silhouettes with the seven classic wooden tangram pieces: drag, rotate and flip until the shape is complete. Free in your browser.",
-  "about": "Tangram is the ancient Chinese dissection puzzle, recreated with seven pieces cut from different woods: two large triangles, a medium triangle, two small triangles, a square and a parallelogram. Each puzzle shows a black silhouette printed on a card, and your job is to cover it exactly using all seven pieces, with nothing sticking out and no overlaps.\n\nDrag a piece onto the card and it settles neatly onto the grid. Tap a piece to turn it a quarter, and use the Flip button to mirror the parallelogram, the only piece that changes when flipped. The game checks every corner of the shape, so any arrangement that fills it perfectly counts, even if it is not the one we had in mind.\n\nThere are sixty silhouettes in three packs. Easy shapes are compact and friendly, Medium shapes stretch out into arms and points, and the Hard pack includes the famous square that every tangram player must one day solve. Stuck? A hint places one piece for you.",
-  "howToPlay": "Drag the seven pieces onto the silhouette so that they cover it completely without overlapping. Tap a piece to rotate it, and use Flip to mirror the parallelogram. The puzzle is solved when the shape is filled exactly.",
+  "description": "Fill sixty silhouettes — or endless fresh ones — with the seven wooden tangram pieces: drag, rotate, flip, hints and undo. Free in your browser.",
+  "about": "Tangram is the ancient Chinese dissection puzzle, recreated with seven pieces cut from different woods: two large triangles, a medium triangle, two small triangles, a square and a parallelogram. Each puzzle shows a black silhouette printed on a card, and your job is to cover it exactly using all seven pieces, with nothing sticking out and no overlaps. The coverage meter tells you how much of the shape is filled, and any piece that overlaps or sticks out is hatched, so you can see the problem at a glance.\n\nDrag a piece onto the card and it settles neatly onto the grid. Tap a piece to turn it a quarter, and use the Flip button to mirror the parallelogram, the only piece that changes when flipped. The game checks every corner of the shape, so any arrangement that fills it perfectly counts, even if it is not the one we had in mind. Made a mess? Undo steps back move by move, and your puzzle in progress is saved, so Continue picks it up where you left it.\n\nThere are sixty silhouettes in three packs of twenty, each with its own puzzle picker and best times. Easy shapes are compact and friendly, Medium shapes stretch out into arms and points, and the Hard pack opens with the famous square that every tangram player must one day solve. Stuck? A hint places one piece for you, and Undo can take even that back.\n\nFinished all sixty? Endless mode carves a brand-new silhouette on the spot, forever: every shape is fillable with the seven pieces, and each one stretches a little longer with sharper points than the last. Score points shape after shape — hints and extra moves cost you — and your best run and the shape you are in the middle of are saved, so Continue Endless picks the run up where you left it.",
+  "howToPlay": "Drag the seven pieces onto the silhouette so that they cover it completely without overlapping. Tap a piece to rotate it, and use Flip to mirror the parallelogram. Watch the coverage meter: the puzzle is solved at 100% with no hatched pieces. In Endless mode a fresh generated silhouette follows every solved one, with a running score and a saved best.",
   "controls": [
     {
       "input": "Drag a piece",
@@ -22,14 +22,23 @@
       "action": "Place one piece correctly"
     },
     {
-      "input": "Arrow keys",
-      "action": "Nudge the selected piece"
+      "input": "N + arrow keys",
+      "action": "Select a piece and nudge it"
+    },
+    {
+      "input": "Undo button / U",
+      "action": "Take back the last move"
+    },
+    {
+      "input": "Esc / P",
+      "action": "Pause"
     }
   ],
   "tips": [
     "Place the two large triangles first: they decide the whole shape.",
     "Sharp points of the silhouette usually come from the small triangles.",
     "If a gap is the wrong way round, try flipping the parallelogram.",
+    "Hatched pieces overlap or stick out; the coverage meter counts only clean fill.",
     "Every solution that fills the shape exactly is accepted."
   ],
   "faq": [
@@ -43,7 +52,11 @@
     },
     {
       "question": "Is my progress saved?",
-      "answer": "Yes. Solved puzzles are remembered in your browser, and each pack continues from the next unsolved silhouette."
+      "answer": "Yes. Solved puzzles, best times and the puzzle you are in the middle of are remembered in your browser, and each pack continues from the next unsolved silhouette."
+    },
+    {
+      "question": "What is Endless mode?",
+      "answer": "Endless carves a new silhouette for every shape, generated on the spot and always fillable with the seven pieces. Shapes grow longer and sharper as your run goes on, points add up shape after shape, and your best score is saved."
     }
   ],
   "category": "Puzzle",
@@ -52,16 +65,17 @@
     "shapes",
     "geometry",
     "puzzle",
-    "classic"
+    "classic",
+    "endless"
   ],
   "author": "PewPlay",
   "playMode": "SinglePlayer",
   "orientation": "any",
-  "cover": "cover.jpg",
+  "cover": "cover.png",
   "screenshots": [
-    "screenshots/1.jpg",
-    "screenshots/2.jpg",
-    "screenshots/3.jpg"
+    "screenshots/1.png",
+    "screenshots/2.png",
+    "screenshots/3.png"
   ],
   "added": "2026-12-01",
   "draft": false
