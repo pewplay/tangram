@@ -125,8 +125,12 @@ html[data-theme="dark"] #keys-hint { color: rgba(255, 232, 192, .92); text-shado
 }
 @media (max-width: 560px) {
   .guide { display: none; }
+  .pp-start-lead { display: none; }
+  .pp-start-inner { gap: 12px; }
+  .pp-mode { padding: 11px 12px; gap: 7px; }
+  .pp-mode-text { font-size: 12.5px; line-height: 1.4; }
   #picker { gap: 5px; }
-  #picker button { min-height: 34px; }
+  #picker button { min-height: 32px; }
 }
 @media (max-width: 560px) and (max-height: 700px) {
   .pp-mode-text { display: none; }

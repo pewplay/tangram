@@ -7,6 +7,9 @@
 //  shell e' quella comune pp-start/pp-panel con tema chiaro/scuro.
 //  Vecchie chiavi localStorage preservate: tangram:pack, played,
 //  total, solved0/1/2, cur0/1/2, muted (stessi formati JSON).
+//  15/12/2026: modalita' Endless infinita (sagome generate da seme,
+//  componibili per costruzione) con chiavi separate endlessBest /
+//  endlessSave; campagna e vecchie chiavi intatte.
 // ================================================================
 (function () {
   'use strict';
@@ -99,8 +102,134 @@
   var frozen = false, labels = !!store.get('labels', false);
   var history = [], particles = [], msgTimer = 0;
 
-  function load(idx) {
-    var L = PACKS[pack][idx];
+  // ── generatore Endless: piazzamenti casuali validi dei sette pezzi,
+  //    sagoma = unione, quindi sempre componibile per costruzione ──
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var NB = [[], [], [], []];
+  for (var nq = 0; nq < 4; nq++) for (var ndx = -1; ndx <= 1; ndx++) for (var ndy = -1; ndy <= 1; ndy++) for (var nq2 = 0; nq2 < 4; nq2++) {
+    if (!ndx && !ndy && nq2 === nq) continue;
+    if (Math.hypot(ndx + QC[nq2][0] - QC[nq][0], ndy + QC[nq2][1] - QC[nq][1]) < 0.78) NB[nq].push([ndx, ndy, nq2]);
+  }
+  function qkey(x, y, q) { return (x + 16) * 128 + (y + 16) * 4 + q; }
+  var PLACE = null, campaignSigs = null;
+  function buildPlace() {
+    PLACE = {};
+    ORDER.forEach(function (k) {
+      var seen = {}, list = [];
+      [0, 1].forEach(function (fl) {
+        for (var r = 0; r < 4; r++) {
+          var P = shape(k, fl, r), qs = [];
+          quarters(P, new Set()).forEach(function (s) { qs.push(s.split(',').map(Number)); });
+          var sig = qs.map(function (s) { return s.join(','); }).sort().join('|');
+          if (seen[sig]) continue; seen[sig] = true;
+          list.push({ fl: fl, r: r, w: Math.max.apply(null, P.map(function (p) { return p[0]; })), h: Math.max.apply(null, P.map(function (p) { return p[1]; })), qs: qs });
+        }
+      });
+      PLACE[k] = list;
+    });
+    campaignSigs = {};
+    PACKS.forEach(function (pk) {
+      pk.forEach(function (L) {
+        var u = new Set();
+        L.sol.forEach(function (s) { quarters(shape(s[0], s[1], s[2]).map(function (p) { return [p[0] + s[3], p[1] + s[4]]; }), u); });
+        var pts = []; u.forEach(function (s) { pts.push(s.split(',').map(Number)); });
+        var mx = Math.min.apply(null, pts.map(function (p) { return p[0]; })), my = Math.min.apply(null, pts.map(function (p) { return p[1]; }));
+        campaignSigs[pts.map(function (p) { return (p[0] - mx) + ',' + (p[1] - my) + ',' + p[2]; }).sort().join('|')] = true;
+      });
+    });
+  }
+  function genEndless(seed, n) {
+    if (!PLACE) buildPlace();
+    var rnd = mulberry32(seed);
+    // difficolta' crescente: sagome piu' allungate (bbox) e frastagliate (perimetro)
+    var maxSide = n < 4 ? 8 : 9;
+    var maxArea = Math.min(66, 44 + (n - 1) * 2), minArea = Math.min(46, 30 + (n - 1) * 2);
+    var minPer = Math.min(16, 8 + Math.floor((n - 1) * 0.8));
+    var order = ['T1', 'T2', 'M', 'P', 'Q', 'S1', 'S2'];
+    for (var attempt = 0; attempt < 300; attempt++) {
+      var placed = [], union = new Set(), bx0 = 0, by0 = 0, bx1 = 0, by1 = 0, ok = true;
+      for (var oi = 0; oi < order.length; oi++) {
+        var k = order[oi], cands = [];
+        PLACE[k].forEach(function (o) {
+          var x0 = placed.length ? bx0 - o.w + 1 : 0, x1 = placed.length ? bx1 - 1 : 0;
+          var y0 = placed.length ? by0 - o.h + 1 : 0, y1 = placed.length ? by1 - 1 : 0;
+          for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) cands.push([o, x, y]);
+        });
+        for (var ci = cands.length - 1; ci > 0; ci--) {
+          var cj = (rnd() * (ci + 1)) | 0, tmp = cands[ci]; cands[ci] = cands[cj]; cands[cj] = tmp;
+        }
+        var done = false;
+        for (var di = 0; di < cands.length && !done; di++) {
+          var o = cands[di][0], px = cands[di][1], py = cands[di][2];
+          var nbx0 = Math.min(bx0, px), nby0 = Math.min(by0, py), nbx1 = Math.max(bx1, px + o.w), nby1 = Math.max(by1, py + o.h);
+          if (placed.length && (nbx1 - nbx0 > maxSide || nby1 - nby0 > maxSide)) continue;
+          if (placed.length && (nbx1 - nbx0) * (nby1 - nby0) > maxArea + 16) continue;
+          var bad = false, touch = !placed.length;
+          for (var qi = 0; qi < o.qs.length; qi++) if (union.has(qkey(o.qs[qi][0] + px, o.qs[qi][1] + py, o.qs[qi][2]))) { bad = true; break; }
+          if (bad) continue;
+          if (!touch) {
+            outer: for (var qj = 0; qj < o.qs.length; qj++) {
+              var nb = NB[o.qs[qj][2]];
+              for (var ni = 0; ni < nb.length; ni++) {
+                if (union.has(qkey(o.qs[qj][0] + px + nb[ni][0], o.qs[qj][1] + py + nb[ni][1], nb[ni][2]))) { touch = true; break outer; }
+              }
+            }
+            if (!touch) continue;
+          }
+          o.qs.forEach(function (s) { union.add(qkey(s[0] + px, s[1] + py, s[2])); });
+          placed.push([k, o.fl, o.r, px, py]);
+          if (placed.length === 1) { bx0 = px; by0 = py; bx1 = px + o.w; by1 = py + o.h; }
+          else { bx0 = nbx0; by0 = nby0; bx1 = nbx1; by1 = nby1; }
+          done = true;
+        }
+        if (!done) { ok = false; break; }
+      }
+      if (!ok || union.size !== 64) continue;
+      var bw = bx1 - bx0, bh = by1 - by0;
+      if (bw * bh > maxArea || bw * bh < minArea) continue;
+      var per = 0;
+      union.forEach(function (s) {
+        var q = s % 4, y = ((s / 4) | 0) % 32 - 16, x = ((s / 128) | 0) - 16, nb2 = 0;
+        NB[q].forEach(function (d) { if (union.has(qkey(x + d[0], y + d[1], d[2]))) nb2++; });
+        per += Math.max(0, 4 - nb2);
+      });
+      if (per < minPer) continue;
+      // niente buchi chiusi nella sagoma: allaga l'esterno del bbox
+      var seenOut = new Set(), stack = [[bx0 - 1, by0 - 1, 0]];
+      while (stack.length) {
+        var cur = stack.pop(), ck = qkey(cur[0], cur[1], cur[2]);
+        if (seenOut.has(ck) || union.has(ck)) continue;
+        if (cur[0] < bx0 - 1 || cur[0] > bx1 || cur[1] < by0 - 1 || cur[1] > by1) continue;
+        seenOut.add(ck);
+        NB[cur[2]].forEach(function (d) { stack.push([cur[0] + d[0], cur[1] + d[1], d[2]]); });
+        for (var qq = 0; qq < 4; qq++) if (qq !== cur[2]) stack.push([cur[0], cur[1], qq]);
+      }
+      var hole = false;
+      for (var hx = bx0; hx < bx1 && !hole; hx++) for (var hy = by0; hy < by1 && !hole; hy++) for (var hq = 0; hq < 4; hq++) {
+        if (!union.has(qkey(hx, hy, hq)) && !seenOut.has(qkey(hx, hy, hq))) hole = true;
+      }
+      if (hole) continue;
+      var sigParts = [];
+      union.forEach(function (s) {
+        var q = s % 4, y = ((s / 4) | 0) % 32 - 16, x = ((s / 128) | 0) - 16;
+        sigParts.push((x - bx0) + ',' + (y - by0) + ',' + q);
+      });
+      if (campaignSigs[sigParts.sort().join('|')]) continue; // non ripetere una sagoma della campagna
+      return placed.map(function (s) { return [s[0], s[1], s[2], s[3] - bx0, s[4] - by0]; });
+    }
+    return null;
+  }
+
+  function load(idx) { loadShape(PACKS[pack][idx].sol, PACKS[pack][idx].name || null, idx, null); }
+  function loadShape(sol, name, idx, endless) {
+    var L = { sol: sol, name: name };
     var polys = L.sol.map(function (s) { return shape(s[0], s[1], s[2]).map(function (p) { return [p[0] + s[3], p[1] + s[4]]; }); });
     var mx = Math.min.apply(null, polys.flat().map(function (p) { return p[0]; }));
     var my = Math.min.apply(null, polys.flat().map(function (p) { return p[1]; }));
@@ -113,7 +242,7 @@
       idx: idx, polys: polys, tw: tw, th: th, target: target, pieces: pieces,
       moves: 0, time: 0, hints: 0, hinted: [], done: false, sel: null, flash: 0,
       sol: L.sol.map(function (s) { return { k: s[0], fl: s[1], r: s[2], x: s[3] - mx, y: s[4] - my }; }),
-      name: L.name || null
+      name: L.name || null, endless: endless || null
     };
     history = []; drag = null;
     layout(); home(); refresh();
@@ -244,6 +373,15 @@
   }
   function save() {
     if (frozen || !G || G.done) return;
+    if (G.endless) {
+      store.set('endlessSave', {
+        n: G.endless.n, seed: G.endless.seed, score: G.endless.score,
+        moves: G.moves, time: Math.round(G.time * 10) / 10,
+        hints: G.hints, hinted: G.hinted,
+        pieces: G.pieces.map(function (p) { return { k: p.k, fl: p.fl, r: p.r, x: p.x, y: p.y, home: p.home, snapped: p.snapped, locked: p.locked }; })
+      });
+      return;
+    }
     store.set('save', {
       pack: pack, idx: G.idx, moves: G.moves, time: Math.round(G.time * 10) / 10,
       hints: G.hints, hinted: G.hinted,
@@ -256,6 +394,22 @@
   }
   function win() {
     G.done = true; G.flash = 1; sfx.win();
+    if (G.endless) {
+      var e = G.endless;
+      var pts = Math.max(100, 500 + (e.n - 1) * 25 - G.hints * 75 - Math.max(0, G.moves - 25) * 5);
+      e.score += pts; e.pts = pts;
+      var ebest = store.get('endlessBest', null), eIsBest = false;
+      if (!ebest || e.score > ebest.score || (e.score === ebest.score && e.n > ebest.shapes)) {
+        store.set('endlessBest', { score: e.score, shapes: e.n }); eIsBest = true;
+      }
+      // l'autosave punta gia' alla sagoma successiva della run
+      store.set('endlessSave', { n: e.n + 1, seed: nextSeed(e), score: e.score, moves: 0, time: 0, hints: 0, hinted: [], pieces: null });
+      if (!reduced) burst();
+      announce('Shape ' + e.n + ' solved — +' + pts + ' points, score ' + e.score + (eIsBest ? ' — new best!' : ''));
+      setTimeout(function () { if (G && G.done && G.endless) showWinEndless(eIsBest); }, reduced ? 250 : 1100);
+      refresh();
+      return;
+    }
     store.del('save');
     var solved = store.get('solved' + pack, []);
     if (solved.indexOf(G.idx) < 0) {
@@ -369,7 +523,9 @@
   function refresh() {
     if (!G) return;
     var a = analysis();
-    $('chip-main').textContent = PACK_NAMES[pack] + ' · ' + (G.idx + 1) + '/' + PACKS[pack].length + (G.name ? ' · ' + G.name : '');
+    $('chip-main').textContent = G.endless
+      ? '∞ Endless · Shape ' + G.endless.n + ' · Score ' + G.endless.score
+      : PACK_NAMES[pack] + ' · ' + (G.idx + 1) + '/' + PACKS[pack].length + (G.name ? ' · ' + G.name : '');
     $('chip-cover').textContent = '▦ ' + a.pct + '%';
     $('chip-time').textContent = fmtTime(G.time);
     $('chip-moves').textContent = 'Moves ' + G.moves + (G.hints ? ' · Hints ' + G.hints : '');
@@ -640,7 +796,36 @@
     });
     $('picker-title').textContent = PACK_NAMES[pack] + ' puzzles · ' + solved.length + '/20 solved';
     var counts = [0, 1, 2].map(function (i) { return store.get('solved' + i, []).length; });
-    $('record').textContent = 'Solved ' + store.get('total', 0) + ' of 60 · Easy ' + counts[0] + '/20 · Medium ' + counts[1] + '/20 · Hard ' + counts[2] + '/20';
+    var ebest = store.get('endlessBest', null);
+    $('record').textContent = 'Solved ' + store.get('total', 0) + ' of 60 · Easy ' + counts[0] + '/20 · Medium ' + counts[1] + '/20 · Hard ' + counts[2] + '/20'
+      + (ebest ? ' · ∞ best ' + ebest.score + ' (' + ebest.shapes + ' shapes)' : '');
+    var esv = store.get('endlessSave', null), econt = $('btn-continue-endless');
+    if (esv && esv.n) {
+      econt.classList.remove('hidden');
+      econt.textContent = 'Continue Endless — shape ' + esv.n + ' · score ' + (esv.score || 0);
+    } else econt.classList.add('hidden');
+    $('btn-endless').textContent = 'Endless ∞ — new run' + (ebest ? ' · best ' + ebest.score : '');
+  }
+  function nextSeed(e) { return (e.seed ^ 0x9e3779b9) + e.n * 2654435761 | 0; }
+  function startEndless(n, seed, score, restore) {
+    frozen = false;
+    var sol = genEndless(seed, n);
+    if (!sol) { announce('Could not carve a new silhouette — try again'); sfx.bad(); return; }
+    loadShape(sol, null, -1, { n: n, seed: seed, score: score || 0 });
+    if (restore && restore.pieces) {
+      G.pieces = restore.pieces; G.moves = restore.moves || 0; G.time = restore.time || 0;
+      G.hints = restore.hints || 0; G.hinted = restore.hinted || [];
+      history = []; home(); pruneHinted();
+    }
+    store.set('played', store.get('played', 0) + 1);
+    setScreen('playing');
+    save(); refresh();
+    announce('Endless shape ' + n + ' — score ' + G.endless.score + '. A fresh silhouette, carved just now.');
+  }
+  function continueEndless() {
+    var sv = store.get('endlessSave', null);
+    if (!sv || !sv.n) return;
+    startEndless(sv.n, sv.seed, sv.score || 0, sv.pieces ? sv : null);
   }
   function startPuzzle(pk, idx) {
     pack = pk; store.set('pack', pack);
@@ -668,8 +853,9 @@
     save();
     setScreen('paused');
     $('ov-title').textContent = 'Paused';
-    $('ov-name').textContent = PACK_NAMES[pack] + ' · ' + (G.idx + 1) + '/20';
-    $('ov-text').textContent = analysis().pct + '% of the silhouette is covered. The clock is stopped.';
+    $('ov-name').textContent = G.endless ? '∞ Endless · Shape ' + G.endless.n : PACK_NAMES[pack] + ' · ' + (G.idx + 1) + '/20';
+    $('ov-text').textContent = analysis().pct + '% of the silhouette is covered. The clock is stopped.'
+      + (G.endless ? ' Run score so far: ' + G.endless.score + '.' : '');
     $('ov-stats').innerHTML = '';
     $('ov-primary').textContent = 'Resume';
     $('ov-secondary').textContent = 'Main menu';
@@ -706,6 +892,23 @@
     $('ov-secondary').onclick = toMenu;
     $('ov-primary').focus();
   }
+  function showWinEndless(isBest) {
+    var e = G.endless;
+    setScreen('over');
+    $('ov-title').textContent = '∞ Endless';
+    $('ov-name').textContent = 'Shape ' + e.n + ' solved!';
+    $('ov-text').textContent = 'The silhouette is filled exactly. The next one is already carved — longer arms, sharper points.';
+    $('ov-stats').innerHTML =
+      '<div class="ov-stat"><b>+' + e.pts + '</b><span>Points</span></div>' +
+      '<div class="ov-stat"><b>' + e.score + '</b><span>' + (isBest ? 'New best' : 'Score') + '</span></div>' +
+      '<div class="ov-stat"><b>' + fmtTime(G.time) + '</b><span>Time</span></div>' +
+      '<div class="ov-stat"><b>' + G.moves + '</b><span>Moves</span></div>';
+    $('ov-primary').textContent = 'Next shape ∞';
+    $('ov-primary').onclick = function () { startEndless(e.n + 1, nextSeed(e), e.score, null); };
+    $('ov-secondary').textContent = 'Main menu';
+    $('ov-secondary').onclick = toMenu;
+    $('ov-primary').focus();
+  }
   function toggleSound() {
     muted = !muted; store.set('muted', muted);
     var b = $('btn-sound');
@@ -721,6 +924,8 @@
   });
   $('btn-play').addEventListener('click', function () { startPuzzle(pack, nextIdx()); });
   $('btn-continue').addEventListener('click', continuePuzzle);
+  $('btn-endless').addEventListener('click', function () { startEndless(1, (Math.random() * 2147483647) | 0, 0, null); });
+  $('btn-continue-endless').addEventListener('click', continueEndless);
   $('btn-pause').addEventListener('click', function () { if (screen === 'playing') pauseGame(); else if (screen === 'paused') resumeGame(); });
   $('btn-sound').addEventListener('click', toggleSound);
   $('btn-rotate').addEventListener('click', function () { act('rot'); });
@@ -793,9 +998,11 @@
         history: history.length,
         pieces: G ? G.pieces.map(function (p) { return { k: p.k, x: p.x, y: p.y, r: p.r, fl: p.fl, snapped: p.snapped, locked: p.locked, home: p.home }; }) : [],
         geo: { u: geo.u, ox: geo.ox, oy: geo.oy, land: geo.land, trayX: geo.trayX, trayY: geo.trayY },
-        tw: G ? G.tw : 0, th: G ? G.th : 0
+        tw: G ? G.tw : 0, th: G ? G.th : 0,
+        endless: G && G.endless ? { n: G.endless.n, seed: G.endless.seed, score: G.endless.score } : null
       };
     },
+    genEndless: function (seed, n) { return genEndless(seed, n); },
     piecePx: function (k) {
       var p = G.pieces.filter(function (q) { return q.k === k; })[0];
       var c = centroid(polyOf(p)), s = toPx(c[0], c[1]);

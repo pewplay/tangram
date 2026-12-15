@@ -2,11 +2,11 @@
 
 ▶ **[Play Tangram on PewPlay](https://www.pewplay.com/tangram/)** — free, in your browser, no download.
 
-Fill sixty silhouettes with the seven classic wooden tangram pieces: drag, rotate and flip, with a coverage meter, hints and undo. Free in your browser.
+Fill sixty silhouettes — or endless fresh ones — with the seven wooden tangram pieces: drag, rotate, flip, hints and undo. Free in your browser.
 
 ## How to play
 
-Drag the seven pieces onto the silhouette so that they cover it completely without overlapping. Tap a piece to rotate it, and use Flip to mirror the parallelogram. Watch the coverage meter: the puzzle is solved at 100% with no hatched pieces.
+Drag the seven pieces onto the silhouette so that they cover it completely without overlapping. Tap a piece to rotate it, and use Flip to mirror the parallelogram. Watch the coverage meter: the puzzle is solved at 100% with no hatched pieces. In Endless mode a fresh generated silhouette follows every solved one, with a running score and a saved best.
 
 | Input | Action |
 |---|---|
