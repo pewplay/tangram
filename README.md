@@ -16,7 +16,8 @@ Drag the seven pieces onto the silhouette so that they cover it completely witho
 | Hint button / H | Place one piece correctly |
 | N + arrow keys | Select a piece and nudge it |
 | Undo button / U | Take back the last move |
-| Esc / P | Pause |
+| Esc / P | Pause; in fullscreen, Esc leaves fullscreen first |
+| Red button (top-right) | Enter or leave fullscreen (also from the menu) |
 
 ## Run it locally
 
