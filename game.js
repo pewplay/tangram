@@ -4,7 +4,9 @@
 //  piccoli, un quadrato e un parallelogramma riempiono la sagoma a
 //  inchiostro sul cartoncino. Geometria, 60 sagome (levels.js), legni
 //  e controllo esatto a quarti di cella sono quelli originali; la
-//  shell e' quella comune pp-start/pp-panel con tema chiaro/scuro.
+//  rifacimento: zero barre, modalita' alto sinistra, copertura/tempo
+//  grandi alto centro, fullscreen rosso anche in menu, tavolo di noce
+//  con sigillo vermiglio e vassoio di feltro verde.
 //  Vecchie chiavi localStorage preservate: tangram:pack, played,
 //  total, solved0/1/2, cur0/1/2, muted (stessi formati JSON).
 //  15/12/2026: modalita' Endless infinita (sagome generate da seme,
@@ -271,11 +273,12 @@
   function layout() {
     if (!G) return;
     var land = W > H;
-    var top = 62, bottom = land ? 84 : 78;
+    var top = H <= 520 ? 88 : (W <= 640 ? 152 : 122);
+    var bottom = H <= 520 ? 72 : 96;
     var bw = G.tw + 1.5, bh = G.th + 1.5, trw = 8.6, trh = 6.8;
     var u = land
-      ? Math.min((W - 36) / (bw + trw + 1), (H - top - bottom) / Math.max(bh, trh))
-      : Math.min((W - 24) / Math.max(bw, trw), (H - top - bottom) / (bh + trh + 0.6));
+      ? Math.min((W - 76) / (bw + trw + 1), (H - top - bottom) / Math.max(bh, trh))
+      : Math.min((W - 48) / Math.max(bw, trw), (H - top - bottom) / (bh + trh + 0.6));
     u = Math.max(14, u);
     var ox, oy, trayX, trayY;
     if (land) {
@@ -523,12 +526,14 @@
   function refresh() {
     if (!G) return;
     var a = analysis();
-    $('chip-main').textContent = G.endless
-      ? '∞ Endless · Shape ' + G.endless.n + ' · Score ' + G.endless.score
+    $('hud-mode-name').textContent = G.endless
+      ? '∞ Endless · Shape ' + G.endless.n
       : PACK_NAMES[pack] + ' · ' + (G.idx + 1) + '/' + PACKS[pack].length + (G.name ? ' · ' + G.name : '');
-    $('chip-cover').textContent = '▦ ' + a.pct + '%';
-    $('chip-time').textContent = fmtTime(G.time);
-    $('chip-moves').textContent = 'Moves ' + G.moves + (G.hints ? ' · Hints ' + G.hints : '');
+    $('hud-mode-sub').textContent = (G.endless ? 'Score ' + G.endless.score + ' · ' : '') +
+      'Moves ' + G.moves + (G.hints ? ' · Hints ' + G.hints : '') + ' · all 7 pieces';
+    $('sb-cover').textContent = a.pct + '%';
+    $('sb-progress-fill').style.width = a.pct + '%';
+    $('sb-time').textContent = fmtTime(G.time);
     $('btn-rotate').disabled = !G.sel || G.done;
     $('btn-flip').disabled = !G.sel || G.done;
     $('btn-hint').disabled = G.done || G.hinted.length >= 7;
@@ -609,13 +614,27 @@
   function draw() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     var dk = dark();
-    // tavolo di legno
-    ctx.fillStyle = dk ? '#2a2018' : '#e8dcc4'; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = dk ? 'rgba(0,0,0,.28)' : 'rgba(120,84,40,.20)';
-    ctx.lineWidth = 2;
+    // tavolo di noce laccato: assi, venature, vignetta
+    var table = ctx.createLinearGradient(0, 0, 0, H);
+    if (dk) { table.addColorStop(0, '#3a2716'); table.addColorStop(1, '#241708'); }
+    else { table.addColorStop(0, '#6b4a2c'); table.addColorStop(1, '#4a3220'); }
+    ctx.fillStyle = table; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(20,10,2,.45)'; ctx.lineWidth = 2;
     for (var y = 46; y < H; y += 92) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    ctx.strokeStyle = dk ? 'rgba(255,220,170,.05)' : 'rgba(255,255,255,.35)';
+    ctx.strokeStyle = 'rgba(255,220,170,.10)'; ctx.lineWidth = 1;
     for (var y2 = 48; y2 < H; y2 += 92) { ctx.beginPath(); ctx.moveTo(0, y2); ctx.lineTo(W, y2); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(30,16,4,.20)';
+    for (var gy = 18; gy < H; gy += 23) {
+      ctx.beginPath();
+      for (var gx2 = 0; gx2 <= W; gx2 += 46) {
+        var yy = gy + Math.sin(gx2 / 130 + gy) * 2.4;
+        if (gx2 === 0) ctx.moveTo(gx2, yy); else ctx.lineTo(gx2, yy);
+      }
+      ctx.stroke();
+    }
+    var vig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .42, W / 2, H / 2, Math.max(W, H) * .78);
+    vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(12,5,0,.42)');
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
     if (!G) return;
     var u = geo.u;
     // tappetino dei pezzi
@@ -623,10 +642,10 @@
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
     roundRect(t0.x, t0.y, (geo.trw + 0.7) * u, (geo.trh + 0.7) * u, 14);
-    ctx.fillStyle = dk ? '#3d2c1e' : '#d9c49c'; ctx.fill();
+    ctx.fillStyle = dk ? '#1e3a2a' : '#2e5240'; ctx.fill(); // feltro verde
     ctx.restore();
     roundRect(t0.x + 6, t0.y + 6, (geo.trw + 0.7) * u - 12, (geo.trh + 0.7) * u - 12, 10);
-    ctx.strokeStyle = dk ? 'rgba(217,164,65,.4)' : 'rgba(122,84,36,.45)';
+    ctx.strokeStyle = 'rgba(217,164,65,.65)'; // filo ottone
     ctx.setLineDash([6, 5]); ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]);
     // cartoncino con la sagoma a inchiostro
     var a = toPx(-0.75, -0.75);
@@ -638,6 +657,16 @@
     ctx.shadowColor = 'transparent';
     ctx.strokeStyle = 'rgba(122,84,36,.35)'; ctx.lineWidth = 1.5;
     ctx.strokeRect(-(G.tw + 1.5) * u / 2 + 7, -(G.th + 1.5) * u / 2 + 7, (G.tw + 1.5) * u - 14, (G.th + 1.5) * u - 14);
+    // sigillo vermiglio nell'angolo del cartoncino
+    var seal = Math.max(16, u * .52), sx = (G.tw + 1.5) * u / 2 - seal - 12, sy = (G.th + 1.5) * u / 2 - seal - 12;
+    ctx.fillStyle = '#c0392b';
+    roundRect(sx, sy, seal, seal, 3); ctx.fill();
+    ctx.fillStyle = '#efe4c8';
+    ctx.beginPath();
+    ctx.moveTo(sx + seal * .28, sy + seal * .72);
+    ctx.lineTo(sx + seal * .5, sy + seal * .28);
+    ctx.lineTo(sx + seal * .72, sy + seal * .72);
+    ctx.closePath(); ctx.fill();
     ctx.restore();
     // puntini di griglia sul cartoncino
     ctx.fillStyle = 'rgba(122,84,36,.30)';
@@ -658,9 +687,9 @@
       pathOf(polyOf(G.sel)); ctx.stroke(); ctx.setLineDash([]);
     }
     if (G.moves === 0 && G.idx === 0 && screen === 'playing' && !frozen) {
-      ctx.fillStyle = dk ? 'rgba(255,232,192,.92)' : 'rgba(90,60,20,.92)';
+      ctx.fillStyle = 'rgba(255,232,192,.95)';
       ctx.font = '800 13px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Drag the pieces into the shape · tap a piece to rotate it', W / 2, H - (geo.land ? 96 : 92));
+      ctx.fillText('Drag the pieces into the shape · tap a piece to rotate it', W / 2, H - (H <= 520 ? 66 : 88));
     }
     // particelle vittoria
     particles.forEach(function (pt) {
@@ -725,6 +754,7 @@
   canvas.addEventListener('pointercancel', function (e) { pointerEnd(e, true); });
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && fsElement()) return; // Esc esce dal fullscreen, niente pausa
     if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }
     if (screen === 'start') return;
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
@@ -770,7 +800,7 @@
     screen = s;
     show('start', s === 'start');
     var inGame = s !== 'start';
-    show('hud', inGame); show('corner', inGame); show('toolbar', inGame); show('keys-hint', s === 'playing');
+    show('hud-mode', inGame); show('scoreboard', inGame); show('btn-pause', inGame); show('toolbar', inGame); show('keys-hint', s === 'playing');
     show('overlay', s === 'paused' || s === 'over');
   }
   function refreshStart() {
@@ -918,6 +948,32 @@
     announce(muted ? 'Sound off' : 'Sound on');
   }
 
+  // ── fullscreen: pulsante rosso dentro il gioco, anche in menu ──
+  // Safari iPhone non ha il fullscreen degli elementi: pulsante nascosto.
+  // Se la richiesta viene rifiutata (iframe senza allowfullscreen) si nasconde.
+  var btnFs = $('btn-fullscreen');
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  btnFs.addEventListener('click', function () {
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { btnFs.classList.add('hidden'); });
+    } catch (err) { btnFs.classList.add('hidden'); }
+  });
+
   // ── pulsanti ────────────────────────────────────────────────────
   [0, 1, 2].forEach(function (i) {
     $('pack-' + i).addEventListener('click', function () { pack = i; store.set('pack', pack); refreshStart(); });
@@ -946,7 +1002,7 @@
     if (screen === 'playing' && G && !G.done && !frozen) {
       G.time += dt;
       var sec = Math.floor(G.time);
-      if (sec !== shownSec) { shownSec = sec; $('chip-time').textContent = fmtTime(G.time); }
+      if (sec !== shownSec) { shownSec = sec; $('sb-time').textContent = fmtTime(G.time); }
     }
     if (G) G.flash = Math.max(0, G.flash - dt * 0.7);
     particles = particles.filter(function (pt) {

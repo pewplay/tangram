@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#2a2018">
+  <meta name="theme-color" content="#4a3220">
   <title>Tangram</title>
   <script src="ui/pewplay-theme.js"></script>
   <link rel="stylesheet" href="ui/pewplay-ui.css">
@@ -14,7 +14,7 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <symbol id="i-tangram" viewBox="0 0 100 100">
-        <rect width="100" height="100" rx="20" fill="#efe4c8"/>
+        <rect width="100" height="100" rx="18" fill="#efe4c8"/>
         <path d="M14 14 L86 14 L50 50 Z" fill="#b8743a"/>
         <path d="M14 14 L50 50 L14 86 Z" fill="#7a4a2a"/>
         <path d="M86 50 L86 86 L50 86 Z" fill="#c89a5a"/>
@@ -28,26 +28,43 @@
   <main id="app">
     <canvas id="game" role="img" aria-label="Tangram. Drag the seven wooden pieces onto the ink silhouette so they cover it exactly, with no overlaps and nothing sticking out. Tap a piece to rotate it; flip the parallelogram when it leans the wrong way."></canvas>
     <p id="sr-status" class="sr-only" aria-live="polite"></p>
-    <div id="hud" class="hidden" aria-hidden="true">
-      <span class="chip" id="chip-main">Easy · 1/20</span>
-      <span class="chip" id="chip-cover">▦ 0%</span>
-      <span class="chip" id="chip-time">0:00</span>
-      <span class="chip" id="chip-moves">Moves 0</span>
+
+    <div id="hud-mode" class="hidden">
+      <div class="mode-name" id="hud-mode-name">Easy · 1/20</div>
+      <div class="mode-sub" id="hud-mode-sub">Moves 0</div>
     </div>
-    <p id="msg" class="hidden" aria-hidden="true"></p>
-    <div id="corner" class="hidden">
-      <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
+
+    <div id="scoreboard" class="hidden" aria-hidden="true">
+      <div class="sb-side left">
+        <div class="sb-name">Coverage</div>
+        <div class="sb-score" id="sb-cover">0%</div>
+      </div>
+      <div class="sb-mid"><span>ALL 7 PIECES</span><span>NO OVERLAPS</span></div>
+      <div class="sb-side right">
+        <div class="sb-name">Time</div>
+        <div class="sb-score" id="sb-time">0:00</div>
+      </div>
+      <div class="sb-progress"><i id="sb-progress-fill"></i></div>
+    </div>
+
+    <div class="topbar">
+      <button id="btn-fullscreen" class="pp-iconbtn" type="button" aria-label="Enter fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-pause" class="pp-iconbtn hidden" type="button" aria-label="Pause">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
       </button>
       <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
     </div>
+
+    <p id="msg" class="hidden" aria-hidden="true"></p>
     <div id="toolbar" class="hidden" role="toolbar" aria-label="Piece actions">
       <button id="btn-rotate" type="button">↻ Rotate</button>
       <button id="btn-flip" type="button">⇋ Flip</button>
-      <button id="btn-hint" type="button">Hint</button>
-      <button id="btn-undo" type="button">Undo</button>
+      <button id="btn-hint" type="button">★ Hint</button>
+      <button id="btn-undo" type="button">↩ Undo</button>
       <button id="btn-reset" type="button">Reset</button>
     </div>
     <p id="keys-hint" class="hidden">Drag pieces · tap or R rotate · F flip · N next piece · arrows nudge · H hint · U undo · Esc pause</p>
@@ -58,13 +75,13 @@
           <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-tangram"/></svg>
           <div>
             <h1 id="start-title" class="pp-start-title">Tangram</h1>
-            <p class="pp-start-lead">Seven wooden pieces, one ink silhouette. Cover the shape exactly — no overlaps, nothing sticking out. Any arrangement that fills it counts.</p>
+            <p class="pp-start-lead">Seven wooden pieces on the walnut table, one ink silhouette on rice paper. Cover the shape exactly — no overlaps, nothing sticking out. Any arrangement that fills it counts. The red button top-right is fullscreen.</p>
           </div>
         </header>
         <div class="pp-modes">
           <article class="pp-mode">
-            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#2a2018"/><rect x="38" y="8" width="84" height="74" rx="4" fill="#efe4c8"/><path d="M52 20 L108 20 L80 48 Z" fill="#b8743a"/><path d="M52 20 L80 48 L52 76 Z" fill="#7a4a2a"/><path d="M108 48 L108 76 L80 76 Z" fill="#c89a5a"/><path d="M94 34 L108 48 L94 62 L80 48 Z" fill="#5a3420"/><path d="M66 62 L80 62 L66 76 Z" fill="#9a5a32"/><path d="M80 62 L94 62 L80 76 Z" fill="#d8b07a"/><path d="M52 76 L80 76 L66 62 Z" fill="#a8683a" transform="translate(14 0) scale(0.78 1)"/></svg>
-            <h2 class="pp-mode-title">Play</h2>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#4a3220"/><rect x="38" y="8" width="84" height="74" rx="3" fill="#efe4c8"/><path d="M52 20 L108 20 L80 48 Z" fill="#b8743a"/><path d="M52 20 L80 48 L52 76 Z" fill="#7a4a2a"/><path d="M108 48 L108 76 L80 76 Z" fill="#c89a5a"/><path d="M94 34 L108 48 L94 62 L80 48 Z" fill="#5a3420"/><path d="M66 62 L80 62 L66 76 Z" fill="#9a5a32"/><path d="M80 62 L94 62 L80 76 Z" fill="#d8b07a"/><path d="M52 76 L80 76 L66 62 Z" fill="#a8683a" transform="translate(14 0) scale(0.78 1)"/><rect x="112" y="64" width="14" height="14" rx="2" fill="#c0392b"/><path d="M115 74l4-7 4 7z" fill="#efe4c8"/></svg>
+            <h2 class="pp-mode-title">● Play</h2>
             <p class="pp-mode-text">Sixty silhouettes in three packs. Easy shapes are compact, Medium figures stretch into arms and points, and Hard holds the famous square. Drag to move, tap to rotate, flip the parallelogram when it leans the wrong way.</p>
             <div class="pp-seg" role="group" aria-label="Pack">
               <button id="pack-0" type="button" aria-pressed="true">Easy</button>
@@ -78,14 +95,14 @@
             <h2 class="pp-mode-title" id="picker-title">Puzzles</h2>
             <div id="picker" role="group" aria-labelledby="picker-title"></div>
             <ul class="guide">
-              <li><b>▦ Coverage</b> counts how much of the silhouette is filled; hatched pieces overlap or stick out.</li>
+              <li><b>Coverage</b> at the top counts how much of the silhouette is filled; hatched pieces overlap or stick out.</li>
               <li><b>Hint</b> sets one piece in place, carved dot and all — Undo takes it back.</li>
               <li>Place the two large triangles first: they decide the whole shape.</li>
             </ul>
           </article>
           <article class="pp-mode">
-            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#2a2018"/><rect x="30" y="10" width="100" height="70" rx="4" fill="#efe4c8"/><path d="M44 66 L76 26 L108 66 Z" fill="#3a2c1e"/><text x="80" y="58" font-size="26" font-weight="800" fill="#efe4c8" text-anchor="middle">∞</text></svg>
-            <h2 class="pp-mode-title">Endless ∞</h2>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#4a3220"/><rect x="30" y="10" width="100" height="70" rx="3" fill="#efe4c8"/><path d="M44 66 L76 26 L108 66 Z" fill="#3a2c1e"/><text x="80" y="58" font-size="26" font-weight="800" fill="#efe4c8" text-anchor="middle">∞</text><rect x="118" y="62" width="14" height="14" rx="2" fill="#c0392b"/><path d="M121 72l4-7 4 7z" fill="#efe4c8"/></svg>
+            <h2 class="pp-mode-title">∞ Endless</h2>
             <p class="pp-mode-text">Fresh silhouettes carved on the spot, forever — every one fillable with the seven pieces, each a little longer and sharper than the last. Score points shape after shape; hints and extra moves cost you.</p>
             <button id="btn-continue-endless" class="pp-btn hidden" type="button">Continue Endless</button>
             <button id="btn-endless" class="pp-btn primary" type="button">Endless ∞ — new run</button>
